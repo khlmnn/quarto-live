@@ -40,6 +40,13 @@ options:
         description: >-
           Highlight static Python and R code blocks with the editors' highlighter
           instead of Pandoc's, so that both look the same.
+      pandoc-highlighting:
+        type: boolean
+        default: false
+        description: >-
+          Highlight Python in editors (and in static blocks, with highlight-static)
+          with Pandoc's token classes, so that it looks like Pandoc's static code
+          under the document's highlight-style.
       labels:
         type: object
         description: >-

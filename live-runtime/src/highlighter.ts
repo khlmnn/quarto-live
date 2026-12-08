@@ -1,6 +1,7 @@
 import { parser as r } from "lezer-r"
 import { parser as python } from "@lezer/python"
-import { highlightCode, tagHighlighter, tags } from "@lezer/highlight"
+import { highlightCode, highlightTree, tagHighlighter, tags } from "@lezer/highlight"
+import { pandocPythonTokens, type Token } from "./pandoc-python"
 
 export const tagHighlighterTok = tagHighlighter([
   { tag: tags.keyword, class: "tok-keyword" },
@@ -44,26 +45,57 @@ export function highlightR(code: string) {
   return result;
 }
 
+// `live: pandoc-highlighting: true`: Python is highlighted with Pandoc's
+// token classes instead of the `tok-*` ones (see pandoc-python.ts).
+export function pandocHighlighting() {
+  return !!document.querySelector('script[type="live-pandoc-highlighting"]');
+}
+
+// The highlighted tokens of a piece of code.
+function tokensOf(lang: "python" | "r", code: string): Token[] {
+  if (lang === "python" && pandocHighlighting()) {
+    return pandocPythonTokens(code, python.parse(code));
+  }
+  const tokens: Token[] = [];
+  const tree = (lang === "python" ? python : r).parse(code);
+  highlightTree(tree, tagHighlighterTok, (from, to, cls) => tokens.push({ from, to, cls }));
+  return tokens;
+}
+
+// Highlighted code as one fragment per line.
+function renderLines(code: string, tokens: Token[]): DocumentFragment[] {
+  const lines = [document.createDocumentFragment()];
+  const put = (text: string, cls: string) => {
+    text.split("\n").forEach((part, i) => {
+      if (i > 0) lines.push(document.createDocumentFragment());
+      if (!part) return;
+      let node: Node = document.createTextNode(part);
+      if (cls) {
+        const span = document.createElement("span");
+        span.className = cls;
+        span.appendChild(node);
+        node = span;
+      }
+      lines[lines.length - 1].appendChild(node);
+    });
+  };
+  let pos = 0;
+  for (const t of tokens) {
+    if (t.from > pos) put(code.slice(pos, t.from), "");
+    put(code.slice(t.from, t.to), t.cls);
+    pos = t.to;
+  }
+  put(code.slice(pos), "");
+  return lines;
+}
+
 export function highlightPython(code: string) {
   let result = document.createElement("code");
   result.className = "sourceCode python";
-
-  function emit(text: string, classes: string) {
-    let node: HTMLElement | Text = document.createTextNode(text);
-    if (classes) {
-      let span = document.createElement("span");
-      span.appendChild(node);
-      span.className = classes;
-      node = span;
-    }
-    result.appendChild(node);
-  }
-
-  function emitBreak() {
-    result.appendChild(document.createTextNode("\n"));
-  }
-
-  highlightCode(code, python.parse(code), tagHighlighterTok, emit, emitBreak);
+  renderLines(code, tokensOf("python", code)).forEach((line, i) => {
+    if (i > 0) result.appendChild(document.createTextNode("\n"));
+    result.appendChild(line);
+  });
   return result;
 }
 
@@ -110,17 +142,17 @@ export function interpolate(
 // a span with an id (`cb1-1`) that starts with an empty anchor; these are
 // kept, and only the tokens inside them are replaced. A block whose structure
 // is not that (e.g. with code annotations) is left as Pandoc made it.
-const staticParsers = { python, r };
+const staticLanguages = ["python", "r"] as const;
 
 export function highlightStaticBlocks(root: ParentNode = document) {
-  const selector = Object.keys(staticParsers)
+  const selector = staticLanguages
     .map((lang) => `pre.sourceCode.${lang} > code.sourceCode`)
     .join(", ");
   for (const code of root.querySelectorAll<HTMLElement>(selector)) {
     if (code.dataset.liveHighlighted) continue;
     if (code.closest(".exercise-editor, .cm-editor")) continue;
     const pre = code.parentElement;
-    const lang = Object.keys(staticParsers).find((l) => pre.classList.contains(l));
+    const lang = staticLanguages.find((l) => pre.classList.contains(l));
     const lines = Array.from(code.children) as HTMLElement[];
     const isLine = (el: HTMLElement) =>
       el.tagName === "SPAN" && el.id &&
@@ -138,25 +170,8 @@ export function highlightStaticBlocks(root: ParentNode = document) {
         .join("")
     );
     const source = texts.join("\n");
-    const fragments = texts.map(() => document.createDocumentFragment());
-    let current = 0;
-    highlightCode(
-      source,
-      staticParsers[lang].parse(source),
-      tagHighlighterTok,
-      (text: string, classes: string) => {
-        let node: HTMLElement | Text = document.createTextNode(text);
-        if (classes) {
-          const span = document.createElement("span");
-          span.className = classes;
-          span.appendChild(node);
-          node = span;
-        }
-        fragments[current].appendChild(node);
-      },
-      () => { current++; },
-    );
-    if (current !== lines.length - 1) continue;
+    const fragments = renderLines(source, tokensOf(lang, source));
+    if (fragments.length !== lines.length) continue;
 
     lines.forEach((line, i) => {
       for (const node of Array.from(line.childNodes)) {

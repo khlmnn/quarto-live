@@ -95,7 +95,21 @@ The fork's changes are the commits in `git log upstream/main..main`. Currently:
    annotations) is left as it is. `live.lua` passes the option as an empty
    `<script type="live-highlight-static">`. Off by default, so upstream behaviour is
    unchanged. Candidate for an upstream pull request.
-10. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
+10. **Python highlighted like Pandoc** (`pandoc-python.ts`, `highlighter.ts`, `editor.ts`,
+    `css/live-runtime.css`, `live.lua`, `_schema.yml`). With
+    `live: pandoc-highlighting: true`, Python in editors, in read-only echoed code and (with
+    `highlight-static`) in static blocks gets Pandoc's token classes (`kw`, `bu`, `st`, …)
+    instead of the `tok-*` ones, so it looks exactly like Pandoc's static code under the
+    document's `highlight-style`. Pandoc (skylighting) classifies Python largely by the
+    token's text: `pandoc-python.ts` refines Lezer's tags with skylighting's lists
+    (built-ins, exceptions, special variables and methods, keyword groups) and its other
+    rules (docstrings, decorators, f-string replacements, regular expressions in raw
+    strings). Tested character by character against Pandoc on all Python in a course
+    site (about 290 snippets): identical. In editors the classes are mark decorations
+    (a ViewPlugin) coloured with Quarto's `--quarto-hl-*-color` variables; an empty
+    `syntaxHighlighting()` keeps CodeMirror's default style away. R is unchanged. Off by
+    default.
+11. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
     `_extensions/live/_extension.yml` (`0.2.0-dev.khlmnn.N`).
 
 The base is upstream `main` at `12fb30a` (2026-06-08, two commits after `v0.2.0`).
@@ -121,6 +135,7 @@ grep -c "exercise-editor-btn-run-above" _extensions/live/resources/live-runtime.
 grep -c "live-lock" _extensions/live/resources/live-runtime.js   # >0 (change 6)
 grep -c "exercise-editor-btn-copy" _extensions/live/resources/live-runtime.js   # >0 (change 7)
 grep -c "live-highlight-static" _extensions/live/resources/live-runtime.js   # >0 (change 9)
+grep -c "live-pandoc-highlighting" _extensions/live/resources/live-runtime.js   # >0 (change 10)
 ```
 
 ## Releasing

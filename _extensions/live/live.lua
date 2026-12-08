@@ -661,6 +661,14 @@ function Pandoc(doc)
     ))
   end
 
+  -- Highlight Python with Pandoc's token classes
+  if (live_options["pandoc-highlighting"] == true) then
+    doc.blocks:insert(pandoc.RawBlock(
+      "html",
+      "<script type=\"live-pandoc-highlighting\"></script>"
+    ))
+  end
+
   -- OJS block definitions
   doc.blocks:insert(pandoc.RawBlock(
     "html",

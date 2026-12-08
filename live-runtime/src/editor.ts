@@ -4,7 +4,8 @@ import type { EvaluateOptions } from './evaluate';
 import { Indicator } from './indicator';
 import { getLabels } from './labels';
 import { basicSetup } from 'codemirror';
-import { tagHighlighterTok } from './highlighter';
+import { tagHighlighterTok, pandocHighlighting } from './highlighter';
+import { pandocPythonHighlighting } from './pandoc-python';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import { EditorState, Compartment, Prec, Extension } from '@codemirror/state';
 import { syntaxHighlighting } from "@codemirror/language";
@@ -733,7 +734,7 @@ export class PyodideExerciseEditor extends ExerciseEditor {
     const tabSize = new Compartment();
 
     const extensions = [
-      syntaxHighlighting(tagHighlighterTok),
+      pandocHighlighting() ? pandocPythonHighlighting() : syntaxHighlighting(tagHighlighterTok),
       language.of(python()),
       tabSize.of(EditorState.tabSize.of(2)),
       Prec.high(
