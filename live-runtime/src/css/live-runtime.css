@@ -259,7 +259,8 @@
 }
 
 /* Python in editors with `live: pandoc-highlighting`: Pandoc's token classes,
-   coloured like Quarto colours them in static code. */
+   coloured like Quarto colours them in static code. The runtime replaces
+   these with the full styles of static code (adoptPandocStyles()). */
 .exercise-editor-body>.cm-editor span.kw { color: var(--quarto-hl-kw-color, currentColor); }
 .exercise-editor-body>.cm-editor span.cf { color: var(--quarto-hl-cf-color, currentColor); }
 .exercise-editor-body>.cm-editor span.im { color: var(--quarto-hl-im-color, currentColor); }

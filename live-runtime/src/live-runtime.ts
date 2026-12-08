@@ -2,7 +2,7 @@ import * as WebR from 'webr';
 import * as Comlink from 'comlink';
 import type { PyodideAPIWorker, PyodideWorker } from './pyodide-worker';
 import { WebRExerciseEditor, PyodideExerciseEditor } from './editor';
-import { highlightR, highlightPython, highlightStaticBlocks, interpolate } from './highlighter';
+import { highlightR, highlightPython, highlightStaticBlocks, interpolate, pandocHighlighting, adoptPandocStyles } from './highlighter';
 import { WebREvaluator } from './evaluate-webr';
 import { PyodideEvaluator } from './evaluate-pyodide';
 import { WebREnvironment, PyodideEnvironment } from './environment';
@@ -80,13 +80,14 @@ declare global {
 
 // `live: highlight-static: true`: highlight static Python and R code blocks
 // like the editors (see highlightStaticBlocks()).
-if (document.querySelector('script[type="live-highlight-static"]')) {
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => highlightStaticBlocks());
-  } else {
-    highlightStaticBlocks();
-  }
+// `live: pandoc-highlighting: true`: editors take the styles of static code
+// (see adoptPandocStyles()).
+function whenReady(f: () => void) {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", f);
+  else f();
 }
+if (document.querySelector('script[type="live-highlight-static"]')) whenReady(() => highlightStaticBlocks());
+if (pandocHighlighting()) whenReady(adoptPandocStyles);
 
 window._exercise_ojs_runtime = {
   PyodideExerciseEditor,

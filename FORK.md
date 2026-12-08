@@ -106,9 +106,13 @@ The fork's changes are the commits in `git log upstream/main..main`. Currently:
     rules (docstrings, decorators, f-string replacements, regular expressions in raw
     strings). Tested character by character against Pandoc on all Python in a course
     site (about 290 snippets): identical. In editors the classes are mark decorations
-    (a ViewPlugin) coloured with Quarto's `--quarto-hl-*-color` variables; an empty
-    `syntaxHighlighting()` keeps CodeMirror's default style away. R is unchanged. Off by
-    default.
+    (a ViewPlugin); an empty `syntaxHighlighting()` keeps CodeMirror's default style away.
+    Quarto exports only the colours of a highlight style as variables, not its text
+    colour, bold or italics, so the runtime reads the styles of static code off a hidden
+    probe (`code span.kw` etc.) and sets them as editor rules (`adoptPandocStyles()`, in
+    `<style id="live-pandoc-styles">`); the stylesheet's rules with the colour variables
+    are only the fallback. The styles are read once, so a switch between light and dark
+    mode does not reach editors. R is unchanged. Off by default.
 11. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
     `_extensions/live/_extension.yml` (`0.2.0-dev.khlmnn.N`).
 

@@ -51,6 +51,37 @@ export function pandocHighlighting() {
   return !!document.querySelector('script[type="live-pandoc-highlighting"]');
 }
 
+// Editors with Pandoc's classes look like static code: Quarto styles static
+// code (`code span.kw`) but exports only the colours as variables, not the
+// text colour, bold or italics. So the styles of static code are read off a
+// hidden probe, for the text and for each class, and set as editor rules.
+const PANDOC_CLASSES = "al an at bn bu cf ch cn co cv do dt dv er ex fl fu im in kw op ot pp re sc ss st va vs wa".split(" ");
+
+export function adoptPandocStyles() {
+  const probe = document.createElement("div");
+  probe.className = "sourceCode";
+  probe.style.cssText = "position: absolute; visibility: hidden; pointer-events: none";
+  // Like Pandoc's markup: tokens in a line span.
+  probe.innerHTML = '<pre class="sourceCode"><code class="sourceCode"><span>x' +
+    PANDOC_CLASSES.map((c) => `<span class="${c}">x</span>`).join("") + "</span></code></pre>";
+  document.body.appendChild(probe);
+  const line = probe.querySelector("code > span");
+  const spans = [line, ...Array.from(line.children)];
+  const look = (el: Element) => {
+    const cs = getComputedStyle(el);
+    return `color: ${cs.color}; font-weight: ${cs.fontWeight}; font-style: ${cs.fontStyle}; ` +
+      `text-decoration: ${cs.textDecorationLine};`;
+  };
+  const editor = ".exercise-editor-body>.cm-editor";
+  const rules = [`${editor} .cm-content { ${look(spans[0])} }`];
+  PANDOC_CLASSES.forEach((c, i) => rules.push(`${editor} span.${c} { ${look(spans[i + 1])} }`));
+  probe.remove();
+  const style = document.createElement("style");
+  style.id = "live-pandoc-styles";
+  style.textContent = rules.join("\n");
+  document.head.appendChild(style);
+}
+
 // The highlighted tokens of a piece of code.
 function tokensOf(lang: "python" | "r", code: string): Token[] {
   if (lang === "python" && pandocHighlighting()) {
