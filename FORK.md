@@ -85,8 +85,18 @@ The fork's changes are the commits in `git log upstream/main..main`. Currently:
    the page's resource list; Quarto doesn't publish it, and the page gets a 404 for it.
    An explicitly listed file is still included whatever its name. Candidate for an
    upstream pull request.
-9. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
-   `_extensions/live/_extension.yml` (`0.2.0-dev.khlmnn.N`).
+9. **Static code highlighted like the editors** (`highlighter.ts`, `live-runtime.ts`,
+   `live.lua`, `_schema.yml`). With `live: highlight-static: true`, the runtime
+   re-highlights Pandoc's static Python and R blocks (`pre.sourceCode.python > code`)
+   with the editors' Lezer highlighter and `tok-*` classes, which the stylesheet already
+   colours in static code. So static code and editors split code into the same tokens
+   and look the same. Pandoc's line spans (`<span id="cb1-1"><a …></a>`) are kept, only
+   the tokens inside them are replaced; a block with any other structure (e.g. code
+   annotations) is left as it is. `live.lua` passes the option as an empty
+   `<script type="live-highlight-static">`. Off by default, so upstream behaviour is
+   unchanged. Candidate for an upstream pull request.
+10. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
+    `_extensions/live/_extension.yml` (`0.2.0-dev.khlmnn.N`).
 
 The base is upstream `main` at `12fb30a` (2026-06-08, two commits after `v0.2.0`).
 Dependencies come from upstream's `package-lock.json`, changed only for `pyodide`.
@@ -110,6 +120,7 @@ grep -c "onkeydown=e.onclick" _extensions/live/resources/live-runtime.js   # 0 (
 grep -c "exercise-editor-btn-run-above" _extensions/live/resources/live-runtime.js   # >0 (change 5)
 grep -c "live-lock" _extensions/live/resources/live-runtime.js   # >0 (change 6)
 grep -c "exercise-editor-btn-copy" _extensions/live/resources/live-runtime.js   # >0 (change 7)
+grep -c "live-highlight-static" _extensions/live/resources/live-runtime.js   # >0 (change 9)
 ```
 
 ## Releasing

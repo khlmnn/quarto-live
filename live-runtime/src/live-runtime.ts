@@ -2,7 +2,7 @@ import * as WebR from 'webr';
 import * as Comlink from 'comlink';
 import type { PyodideAPIWorker, PyodideWorker } from './pyodide-worker';
 import { WebRExerciseEditor, PyodideExerciseEditor } from './editor';
-import { highlightR, highlightPython, interpolate } from './highlighter';
+import { highlightR, highlightPython, highlightStaticBlocks, interpolate } from './highlighter';
 import { WebREvaluator } from './evaluate-webr';
 import { PyodideEvaluator } from './evaluate-pyodide';
 import { WebREnvironment, PyodideEnvironment } from './environment';
@@ -75,6 +75,16 @@ declare global {
       b64Encode: typeof b64Encode;
       collapsePath: typeof collapsePath;
     };
+  }
+}
+
+// `live: highlight-static: true`: highlight static Python and R code blocks
+// like the editors (see highlightStaticBlocks()).
+if (document.querySelector('script[type="live-highlight-static"]')) {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => highlightStaticBlocks());
+  } else {
+    highlightStaticBlocks();
   }
 }
 

@@ -653,6 +653,14 @@ function Pandoc(doc)
     "<script type=\"live-labels\">\n" .. json_as_b64({ lang = lang, labels = labels }) .. "\n</script>"
   ))
 
+  -- Highlight static code blocks like the editors
+  if (live_options["highlight-static"] == true) then
+    doc.blocks:insert(pandoc.RawBlock(
+      "html",
+      "<script type=\"live-highlight-static\"></script>"
+    ))
+  end
+
   -- OJS block definitions
   doc.blocks:insert(pandoc.RawBlock(
     "html",

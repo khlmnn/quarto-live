@@ -103,3 +103,67 @@ export function interpolate(
   }
   return false;
 }
+
+// Re-highlight the static code blocks that Pandoc highlighted (Python and R
+// only) with the editor's highlighter, so that static code and editors use
+// the same tokenizer and the same `tok-*` classes. Pandoc wraps each line in
+// a span with an id (`cb1-1`) that starts with an empty anchor; these are
+// kept, and only the tokens inside them are replaced. A block whose structure
+// is not that (e.g. with code annotations) is left as Pandoc made it.
+const staticParsers = { python, r };
+
+export function highlightStaticBlocks(root: ParentNode = document) {
+  const selector = Object.keys(staticParsers)
+    .map((lang) => `pre.sourceCode.${lang} > code.sourceCode`)
+    .join(", ");
+  for (const code of root.querySelectorAll<HTMLElement>(selector)) {
+    if (code.dataset.liveHighlighted) continue;
+    if (code.closest(".exercise-editor, .cm-editor")) continue;
+    const pre = code.parentElement;
+    const lang = Object.keys(staticParsers).find((l) => pre.classList.contains(l));
+    const lines = Array.from(code.children) as HTMLElement[];
+    const isLine = (el: HTMLElement) =>
+      el.tagName === "SPAN" && el.id &&
+      Array.from(el.childNodes).every((n, i) =>
+        i === 0 && n instanceof HTMLAnchorElement
+          ? n.textContent === ""
+          : !(n instanceof HTMLElement) || (n.tagName === "SPAN" && n.children.length === 0)
+      );
+    if (lines.length === 0 || !lines.every(isLine)) continue;
+
+    const texts = lines.map((line) =>
+      Array.from(line.childNodes)
+        .filter((n) => !(n instanceof HTMLAnchorElement))
+        .map((n) => n.textContent)
+        .join("")
+    );
+    const source = texts.join("\n");
+    const fragments = texts.map(() => document.createDocumentFragment());
+    let current = 0;
+    highlightCode(
+      source,
+      staticParsers[lang].parse(source),
+      tagHighlighterTok,
+      (text: string, classes: string) => {
+        let node: HTMLElement | Text = document.createTextNode(text);
+        if (classes) {
+          const span = document.createElement("span");
+          span.className = classes;
+          span.appendChild(node);
+          node = span;
+        }
+        fragments[current].appendChild(node);
+      },
+      () => { current++; },
+    );
+    if (current !== lines.length - 1) continue;
+
+    lines.forEach((line, i) => {
+      for (const node of Array.from(line.childNodes)) {
+        if (!(node instanceof HTMLAnchorElement)) node.remove();
+      }
+      line.appendChild(fragments[i]);
+    });
+    code.dataset.liveHighlighted = "true";
+  }
+}

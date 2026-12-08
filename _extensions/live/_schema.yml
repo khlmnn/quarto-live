@@ -34,6 +34,12 @@ options:
         type: boolean
         default: true
         description: Enable grading checks for exercises.
+      highlight-static:
+        type: boolean
+        default: false
+        description: >-
+          Highlight static Python and R code blocks with the editors' highlighter
+          instead of Pandoc's, so that both look the same.
       labels:
         type: object
         description: >-
