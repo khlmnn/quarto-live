@@ -113,7 +113,15 @@ The fork's changes are the commits in `git log upstream/main..main`. Currently:
     `<style id="live-pandoc-styles">`); the stylesheet's rules with the colour variables
     are only the fallback. The styles are read once, so a switch between light and dark
     mode does not reach editors. R is unchanged. Off by default.
-11. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
+11. **Tab indents, Python with four spaces** (`editor.ts`). Python editors use an indent
+    unit and tab size of 4 (upstream: 2), so code typed in an editor, including
+    CodeMirror's automatic indentation, is indented like PEP 8 and the examples on the
+    page, and can be pasted back and forth. Tab inserts spaces up to the next multiple of
+    the indent unit, or indents the selected lines; Shift-Tab dedents (upstream: Tab moves
+    focus out of the editor). To leave an editor with the keyboard, press Escape, then
+    Tab (CodeMirror's escape hatch; if the completion popup is open, the first Escape
+    closes it). R editors keep an indent of 2 but get the same Tab keys.
+12. **Release builds**: rebuilt `_extensions/live/resources/` and the fork's version in
     `_extensions/live/_extension.yml` (`0.2.0-dev.khlmnn.N`).
 
 The base is upstream `main` at `12fb30a` (2026-06-08, two commits after `v0.2.0`).
@@ -140,6 +148,7 @@ grep -c "live-lock" _extensions/live/resources/live-runtime.js   # >0 (change 6)
 grep -c "exercise-editor-btn-copy" _extensions/live/resources/live-runtime.js   # >0 (change 7)
 grep -c "live-highlight-static" _extensions/live/resources/live-runtime.js   # >0 (change 9)
 grep -c "live-pandoc-highlighting" _extensions/live/resources/live-runtime.js   # >0 (change 10)
+grep -c "tabSize.of(4)" _extensions/live/resources/live-runtime.js   # >0 (change 11)
 ```
 
 ## Releasing

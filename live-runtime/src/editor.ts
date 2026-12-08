@@ -6,12 +6,35 @@ import { getLabels } from './labels';
 import { basicSetup } from 'codemirror';
 import { tagHighlighterTok, pandocHighlighting } from './highlighter';
 import { pandocPythonHighlighting } from './pandoc-python';
-import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
-import { EditorState, Compartment, Prec, Extension } from '@codemirror/state';
-import { syntaxHighlighting } from "@codemirror/language";
+import { EditorView, ViewUpdate, keymap, Command } from '@codemirror/view';
+import { EditorState, EditorSelection, Compartment, Prec, Extension, countColumn } from '@codemirror/state';
+import { syntaxHighlighting, indentUnit, getIndentUnit } from "@codemirror/language";
+import { indentMore, indentLess } from '@codemirror/commands';
 import { autocompletion, CompletionContext } from '@codemirror/autocomplete';
 import { python } from "@codemirror/lang-python";
 import { r } from "codemirror-lang-r";
+
+// Tab inserts spaces up to the next multiple of the indent unit (the selected
+// lines are indented instead if there is a selection), so code typed in an
+// editor is indented like the examples. Shift-Tab dedents. To move focus out
+// of the editor with the keyboard, press Escape and then Tab (CodeMirror).
+const insertSoftTab: Command = ({ state, dispatch }) => {
+  if (state.readOnly) return false;
+  if (state.selection.ranges.some((r) => !r.empty)) {
+    return indentMore({ state, dispatch });
+  }
+  const unit = getIndentUnit(state);
+  dispatch(state.update(state.changeByRange((range) => {
+    const line = state.doc.lineAt(range.head);
+    const column = countColumn(line.text.slice(0, range.head - line.from), state.tabSize);
+    const n = unit - (column % unit);
+    return {
+      changes: { from: range.head, insert: ' '.repeat(n) },
+      range: EditorSelection.cursor(range.head + n),
+    };
+  }), { scrollIntoView: true, userEvent: 'input' }));
+  return true;
+};
 
 export type EditorValue = {
   code: string | null;
@@ -139,6 +162,7 @@ abstract class ExerciseEditor {
       this.languageExtensions(),
       EditorView.updateListener.of((update) => this.onViewUpdate(update)),
       this.lockCompartment.of(this.lockExtensions(false)),
+      keymap.of([{ key: 'Tab', run: insertSoftTab, shift: indentLess }]),
     ];
 
     // Load previous edits to editor from browser storage
@@ -736,7 +760,8 @@ export class PyodideExerciseEditor extends ExerciseEditor {
     const extensions = [
       pandocHighlighting() ? pandocPythonHighlighting() : syntaxHighlighting(tagHighlighterTok),
       language.of(python()),
-      tabSize.of(EditorState.tabSize.of(2)),
+      tabSize.of(EditorState.tabSize.of(4)),
+      indentUnit.of('    '),
       Prec.high(
         keymap.of([
           {
